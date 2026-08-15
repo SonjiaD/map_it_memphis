@@ -1,0 +1,44 @@
+name: Supabase keepalive
+
+on:
+  schedule:
+    # 10x/day, spread ~every 2.4h (UTC) — Supabase's pausing docs say activity needs to happen
+    # "a few requests to the database each day", not once every few days.
+    # https://supabase.com/docs/guides/platform/free-project-pausing
+    - cron: '0 0,2,5,7,10,12,14,17,19,22 * * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: https://ptofhvpgsyapjccwsfjt.supabase.co
+    steps:
+      # Service role key on purpose, not the (already-public) anon key: drawn_boundaries and
+      # asset_pins had their anon-read policies dropped in 0007_confidentiality_lockdown.sql,
+      # so anon would return 200 OK with an empty array forever — a false green that never
+      # actually touches a row. Service role bypasses RLS and decouples this from the app's
+      # evolving auth policy.
+      #
+      # No "|| echo ..." / continue-on-error anywhere on purpose: a failed curl must fail the
+      # step, so the run shows red in the Actions tab and GitHub emails the owner.
+      - name: Touch drawn_boundaries
+        run: |
+          curl -fsS "$SUPABASE_URL/rest/v1/drawn_boundaries?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            --max-time 60 --retry 5 --retry-delay 15 --retry-all-errors
+
+      - name: Touch asset_pins
+        run: |
+          curl -fsS "$SUPABASE_URL/rest/v1/asset_pins?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            --max-time 60 --retry 5 --retry-delay 15 --retry-all-errors
+
+      - name: Touch published_averages
+        run: |
+          curl -fsS "$SUPABASE_URL/rest/v1/published_averages?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            --max-time 60 --retry 5 --retry-delay 15 --retry-all-errors
