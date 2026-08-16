@@ -22,23 +22,23 @@ jobs:
       #
       # No "|| echo ..." / continue-on-error anywhere on purpose: a failed curl must fail the
       # step, so the run shows red in the Actions tab and GitHub emails the owner.
+      # New-format `sb_secret_...` keys are opaque, not JWTs — Supabase's docs say sending
+      # one on Authorization: Bearer gets it rejected as "Invalid JWT". Only the apikey
+      # header is correct for this key format.
       - name: Touch drawn_boundaries
         run: |
           curl -fsS "$SUPABASE_URL/rest/v1/drawn_boundaries?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
             --max-time 60 --retry 5 --retry-delay 15 --retry-all-errors
 
       - name: Touch asset_pins
         run: |
           curl -fsS "$SUPABASE_URL/rest/v1/asset_pins?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
             --max-time 60 --retry 5 --retry-delay 15 --retry-all-errors
 
       - name: Touch published_averages
         run: |
           curl -fsS "$SUPABASE_URL/rest/v1/published_averages?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
             --max-time 60 --retry 5 --retry-delay 15 --retry-all-errors
