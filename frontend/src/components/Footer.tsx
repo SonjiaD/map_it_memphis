@@ -23,7 +23,7 @@ export function Footer() {
           <ul className="space-y-2 text-sm text-primary-300">
             <li>University of Memphis, School of Social Work</li>
             <li>Knowledge Quest, Soulsville</li>
-            <li>Map data: OpenStreetMap, US Census, CARTO</li>
+            <li>Map data: OpenStreetMap, US Census, Esri</li>
           </ul>
         </div>
       </div>

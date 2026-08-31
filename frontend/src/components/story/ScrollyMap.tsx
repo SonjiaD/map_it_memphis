@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { MapContainer, TileLayer, GeoJSON, Marker, useMap } from 'react-leaflet'
+import { MapContainer, GeoJSON, Marker, useMap } from 'react-leaflet'
+import { LightBasemap } from '../map/LightBasemap'
 import { useStaticGeojson } from '../map/useStaticGeojson'
 import { BOUNDARY_COLORS } from '../map/OfficialLayers'
 import { KNOWLEDGE_QUEST_ICON } from '../map/pins'
@@ -60,10 +61,7 @@ export function ScrollyMap({ chapter }: { chapter: number }) {
       keyboard={false}
       attributionControl={true}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-      />
+      <LightBasemap />
       <FlyTo chapter={chapter} />
 
       {/* Study area: present from chapter 1 on */}

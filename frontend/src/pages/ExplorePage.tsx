@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapContainer, TileLayer, ZoomControl } from 'react-leaflet'
+import { MapContainer, ZoomControl } from 'react-leaflet'
+import { LightBasemap } from '../components/map/LightBasemap'
 import { LayerTogglePanel, DEFAULT_LAYER_STATE, type LayerState } from '../components/map/LayerTogglePanel'
 import { CensusTractsLayer, ZipCodesLayer, SouthDistrictLayer, SoulsvilleStudyAreaLayer } from '../components/map/OfficialLayers'
 import { AmenityLayer } from '../components/map/AmenityLayer'
@@ -96,11 +97,8 @@ export default function ExplorePage() {
         zoomControl={false}
       >
         <ZoomControl position="bottomright" />
-        {/* CARTO Positron: light desaturated basemap so data layers stay legible */}
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        />
+        {/* Light desaturated basemap so data layers stay legible */}
+        <LightBasemap />
 
         {layers.censusTracts && <CensusTractsLayer />}
         {layers.zipCodes && <ZipCodesLayer />}

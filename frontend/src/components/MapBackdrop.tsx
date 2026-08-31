@@ -1,4 +1,5 @@
-import { MapContainer, TileLayer } from 'react-leaflet'
+import { MapContainer } from 'react-leaflet'
+import { LightBasemap } from './map/LightBasemap'
 
 // Full-viewport, non-interactive Positron map used as the backdrop behind
 // floating cards (login, signup, profile, collect intro). A soft paper overlay
@@ -18,7 +19,7 @@ export function MapBackdrop() {
         keyboard={false}
         attributionControl={false}
       >
-        <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" />
+        <LightBasemap />
       </MapContainer>
       <div className="absolute inset-0 bg-gradient-to-b from-surface-page/70 via-surface-page/35 to-surface-page/80" />
     </div>
