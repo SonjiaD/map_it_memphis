@@ -45,17 +45,6 @@ export const AMENITY_CATEGORIES: PinCategory[] = [
   { key: 'schools', label: 'Schools', color: '#2563eb', icon: pinDivIcon('#2563eb', GLYPHS.school) },
 ]
 
-// Categories a researcher can assign to a resident's asset pin in the collection
-// tool. Includes the amenity set plus transit and a free-form "other".
-export const ASSET_PIN_CATEGORIES: PinCategory[] = [
-  ...AMENITY_CATEGORIES,
-  { key: 'bus_stop', label: 'Bus stop', color: '#475569', icon: pinDivIcon('#475569', GLYPHS.bus_stop) },
-  { key: 'other', label: 'Other', color: '#db2777', icon: pinDivIcon('#db2777', GLYPHS.other) },
-]
-
-export const assetPinIcon = (categoryKey: string): L.DivIcon =>
-  (ASSET_PIN_CATEGORIES.find(c => c.key === categoryKey) ?? ASSET_PIN_CATEGORIES[ASSET_PIN_CATEGORIES.length - 1]).icon
-
 export const TRANSIT_STOP_ICON = pinDivIcon('#475569', GLYPHS.bus_stop)
 
 // Knowledge Quest, the project's partner organization: one highlighted marker,

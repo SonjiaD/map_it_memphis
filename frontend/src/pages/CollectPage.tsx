@@ -1,15 +1,14 @@
 import { useState, useRef } from 'react'
-import { MapContainer, TileLayer, Marker, Polygon, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Polygon } from 'react-leaflet'
 import type { LatLng } from 'leaflet'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { verticesToGeojsonPolygon } from '../lib/geo'
 import { PolygonDrawTool } from '../components/map/PolygonDrawTool'
 import { RespondentForm, EMPTY_RESPONDENT, type RespondentMeta } from '../components/collect/RespondentForm'
-import { ASSET_PIN_CATEGORIES, assetPinIcon } from '../components/map/pins'
 import { MapBackdrop } from '../components/MapBackdrop'
 
-const SESSION_STEPS = ['Consent', 'Draw', 'Places', 'Review']
+const SESSION_STEPS = ['Consent', 'Draw', 'Review']
 
 function ProgressDots({ current, light = false }: { current: number; light?: boolean }) {
   return (
@@ -38,24 +37,7 @@ function ProgressDots({ current, light = false }: { current: number; light?: boo
 const START_CENTER: [number, number] = [35.104, -90.025]
 const START_ZOOM = 13
 
-type Step = 'info' | 'draw' | 'pins' | 'review' | 'saved'
-
-interface DraftPin {
-  id: string
-  lat: number
-  lng: number
-  category: string
-  name: string
-  whyItMatters: string
-}
-
-function PinTapCapture({ onTap }: { onTap: (latlng: LatLng) => void }) {
-  useMapEvents({ click: e => onTap(e.latlng) })
-  return null
-}
-
-const categoryLabel = (key: string) =>
-  ASSET_PIN_CATEGORIES.find(c => c.key === key)?.label ?? key
+type Step = 'info' | 'draw' | 'review' | 'saved'
 
 export default function CollectPage() {
   const { user } = useAuth()
@@ -63,8 +45,6 @@ export default function CollectPage() {
   const [respondent, setRespondent] = useState<RespondentMeta>(EMPTY_RESPONDENT)
   const [vertices, setVertices] = useState<LatLng[]>([])
   const [boundaryClosed, setBoundaryClosed] = useState(false)
-  const [pins, setPins] = useState<DraftPin[]>([])
-  const [pendingPin, setPendingPin] = useState<DraftPin | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   // Session start = the moment the researcher begins DRAWING the map (the info/consent
@@ -77,8 +57,6 @@ export default function CollectPage() {
     setRespondent(EMPTY_RESPONDENT)
     setVertices([])
     setBoundaryClosed(false)
-    setPins([])
-    setPendingPin(null)
     setSaving(false)
     setSaveError('')
     sessionStartedAtRef.current = null
@@ -91,7 +69,7 @@ export default function CollectPage() {
     try {
       const geometry = verticesToGeojsonPolygon(vertices)
       const endedAt = new Date().toISOString()
-      const { data: boundary, error: boundaryError } = await supabase
+      const { error: boundaryError } = await supabase
         .from('drawn_boundaries')
         .insert({
           researcher_id: user.id,
@@ -108,20 +86,6 @@ export default function CollectPage() {
         .single()
       if (boundaryError) throw boundaryError
 
-      if (pins.length > 0) {
-        const { error: pinsError } = await supabase.from('asset_pins').insert(
-          pins.map(p => ({
-            boundary_id: boundary.id,
-            researcher_id: user.id,
-            lat: p.lat,
-            lng: p.lng,
-            category: p.category,
-            name: p.name || null,
-            why_it_matters: p.whyItMatters || null,
-          })),
-        )
-        if (pinsError) throw pinsError
-      }
       setStep('saved')
     } catch (err: any) {
       // RLS violations land here too (e.g. account unflagged mid-session)
@@ -165,7 +129,7 @@ export default function CollectPage() {
     )
   }
 
-  // Step 5: saved confirmation
+  // Step 4: saved confirmation
   if (step === 'saved') {
     return (
       <div className="relative flex-1 flex items-center justify-center px-4">
@@ -178,8 +142,8 @@ export default function CollectPage() {
           </div>
           <h1 className="font-display text-3xl text-primary-900 mb-2">Session saved</h1>
           <p className="text-sm text-primary-500 mb-7">
-            The boundary{pins.length > 0 ? ` and ${pins.length} pin${pins.length === 1 ? '' : 's'}` : ''} are
-            saved and will appear on the public map right away.
+            The boundary is saved. A study coordinator reviews submissions before
+            any of them contribute to the public map.
           </p>
           <button
             onClick={resetSession}
@@ -192,7 +156,7 @@ export default function CollectPage() {
     )
   }
 
-  // Steps 2-4 share the full-screen map
+  // Steps 2-3 share the full-screen map
   return (
     <div className="relative flex-1 min-h-0">
       <MapContainer center={START_CENTER} zoom={START_ZOOM} className="absolute inset-0">
@@ -219,35 +183,22 @@ export default function CollectPage() {
           />
         )}
 
-        {/* Completed boundary stays visible while dropping pins / reviewing */}
+        {/* Completed boundary stays visible while reviewing */}
         {boundaryClosed && vertices.length >= 3 && (
           <Polygon
             positions={vertices}
             pathOptions={{ color: '#ea580c', weight: 2.5, fillColor: '#f97316', fillOpacity: 0.1 }}
           />
         )}
-
-        {step === 'pins' && !pendingPin && (
-          <PinTapCapture onTap={latlng => setPendingPin({ id: crypto.randomUUID(), lat: latlng.lat, lng: latlng.lng, category: 'grocery', name: '', whyItMatters: '' })} />
-        )}
-
-        {pins.map(p => (
-          <Marker key={p.id} position={[p.lat, p.lng]} icon={assetPinIcon(p.category)} />
-        ))}
-        {pendingPin && (
-          <Marker position={[pendingPin.lat, pendingPin.lng]} icon={assetPinIcon(pendingPin.category)} opacity={0.7} />
-        )}
       </MapContainer>
 
       {/* Instruction banner (below the fixed nav island) */}
       <div className="absolute top-24 left-1/2 -translate-x-1/2 z-[1000] bg-primary-900/95 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-lg max-w-[92%] text-center">
         <div className="flex justify-center mb-1.5">
-          <ProgressDots light current={step === 'draw' ? 1 : step === 'pins' ? 2 : 3} />
+          <ProgressDots light current={step === 'draw' ? 1 : 2} />
         </div>
         {step === 'draw' && !boundaryClosed && 'Tap the map to trace the outline of Soulsville as the resident sees it'}
         {step === 'draw' && boundaryClosed && 'Boundary complete. Continue, or clear to redraw.'}
-        {step === 'pins' && !pendingPin && 'Tap places that matter to the resident, or continue to review'}
-        {step === 'pins' && pendingPin && 'Describe this place below'}
         {step === 'review' && 'Review the session, then save'}
       </div>
 
@@ -287,99 +238,13 @@ export default function CollectPage() {
                 Redraw
               </button>
               <button
-                onClick={() => setStep('pins')}
+                onClick={() => setStep('review')}
                 className="min-h-[44px] px-5 rounded-lg text-sm font-bold bg-primary-900 hover:bg-primary-700 text-white"
               >
-                Continue to pins
+                Continue to review
               </button>
             </>
           )}
-        </div>
-      )}
-
-      {/* Pins toolbar */}
-      {step === 'pins' && !pendingPin && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2 bg-white rounded-xl shadow-lg border border-border px-3 py-2">
-          <button
-            onClick={() => setStep('draw')}
-            className="min-h-[44px] px-4 rounded-lg text-sm font-semibold text-primary-600 hover:bg-surface-muted"
-          >
-            Back
-          </button>
-          {pins.length > 0 && (
-            <button
-              onClick={() => setPins(pins.slice(0, -1))}
-              className="min-h-[44px] px-4 rounded-lg text-sm font-semibold text-primary-600 hover:bg-surface-muted"
-            >
-              Remove last pin
-            </button>
-          )}
-          <button
-            onClick={() => setStep('review')}
-            className="min-h-[44px] px-5 rounded-lg text-sm font-bold bg-primary-900 hover:bg-primary-700 text-white"
-          >
-            Review{pins.length > 0 ? ` (${pins.length} pin${pins.length === 1 ? '' : 's'})` : ''}
-          </button>
-        </div>
-      )}
-
-      {/* Pending pin bottom sheet */}
-      {step === 'pins' && pendingPin && (
-        <div className="absolute bottom-0 inset-x-0 z-[1000] bg-white rounded-t-2xl shadow-2xl border-t border-border p-5 max-h-[60%] overflow-auto">
-          <div className="max-w-xl mx-auto flex flex-col gap-4">
-            <div>
-              <label className="block text-sm font-semibold text-primary-700 mb-2">What kind of place is this?</label>
-              <div className="flex flex-wrap gap-2">
-                {ASSET_PIN_CATEGORIES.map(c => (
-                  <button
-                    key={c.key}
-                    onClick={() => setPendingPin({ ...pendingPin, category: c.key })}
-                    className={`min-h-[44px] px-4 rounded-lg text-sm font-medium border-2 transition-colors ${
-                      pendingPin.category === c.key
-                        ? 'border-primary-500 bg-primary-50 text-primary-700'
-                        : 'border-border bg-white text-primary-600'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-primary-700 mb-1.5">Name (optional)</label>
-              <input
-                type="text"
-                value={pendingPin.name}
-                onChange={e => setPendingPin({ ...pendingPin, name: e.target.value })}
-                placeholder="e.g. Corner store on Mississippi Blvd"
-                className="w-full bg-white border border-border rounded-xl px-4 py-3 text-primary-900 placeholder-primary-300 text-sm focus:outline-none focus:border-primary-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-primary-700 mb-1.5">Why does this place matter?</label>
-              <textarea
-                value={pendingPin.whyItMatters}
-                onChange={e => setPendingPin({ ...pendingPin, whyItMatters: e.target.value })}
-                placeholder="In the resident's own words"
-                rows={2}
-                className="w-full bg-white border border-border rounded-xl px-4 py-3 text-primary-900 placeholder-primary-300 text-sm focus:outline-none focus:border-primary-500"
-              />
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setPendingPin(null)}
-                className="min-h-[44px] flex-1 rounded-lg text-sm font-semibold text-primary-600 border border-border hover:bg-surface-muted"
-              >
-                Discard
-              </button>
-              <button
-                onClick={() => { setPins([...pins, pendingPin]); setPendingPin(null) }}
-                className="min-h-[44px] flex-1 rounded-lg text-sm font-bold bg-primary-900 hover:bg-primary-700 text-white"
-              >
-                Save pin
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -392,26 +257,6 @@ export default function CollectPage() {
               <p><span className="font-semibold text-primary-900">Boundary:</span> {vertices.length} points</p>
               <p><span className="font-semibold text-primary-900">Respondent:</span> {respondent.relationship}, age {respondent.ageRange}, {respondent.yearsInNeighborhood.toLowerCase()} in the neighborhood</p>
               <p><span className="font-semibold text-primary-900">Consent:</span> recorded</p>
-              {pins.length > 0 ? (
-                <div>
-                  <p className="font-semibold text-primary-900 mb-1">{pins.length} pin{pins.length === 1 ? '' : 's'}:</p>
-                  <ul className="space-y-1 pl-1">
-                    {pins.map(p => (
-                      <li key={p.id} className="flex items-center justify-between gap-2">
-                        <span>{categoryLabel(p.category)}{p.name ? `: ${p.name}` : ''}</span>
-                        <button
-                          onClick={() => setPins(pins.filter(x => x.id !== p.id))}
-                          className="text-red-500 hover:text-red-600 text-xs font-semibold px-2 py-1"
-                        >
-                          Remove
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="text-primary-400">No asset pins this session.</p>
-              )}
             </div>
 
             {saveError && (
@@ -420,7 +265,7 @@ export default function CollectPage() {
 
             <div className="flex gap-2">
               <button
-                onClick={() => setStep('pins')}
+                onClick={() => setStep('draw')}
                 disabled={saving}
                 className="min-h-[44px] flex-1 rounded-lg text-sm font-semibold text-primary-600 border border-border hover:bg-surface-muted disabled:opacity-40"
               >
