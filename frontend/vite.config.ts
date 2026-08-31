@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   // shp-write (Shapefile export on the downloads page) checks `process.browser` at
@@ -7,6 +7,10 @@ export default defineConfig({
   // (no `process` global needed, no polyfill package).
   define: {
     'process.browser': 'true',
+  },
+  test: {
+    // Everything under test today is pure logic (no DOM), so the default 'node'
+    // environment is fine — add jsdom only if component tests show up later.
   },
   build: {
     rollupOptions: {

@@ -9,7 +9,7 @@ import { triggerDownload } from './downloadFile'
 // archive. The union of many resident boundaries can legitimately produce a
 // MultiPolygon (disjoint agreement areas), so normalize into one Polygon feature
 // per part before handing off to shp-write.
-function toPolygonFeatures(
+export function toPolygonFeatures(
   geometry: Polygon | MultiPolygon,
   properties: Record<string, unknown>,
 ): Feature<Polygon>[] {
