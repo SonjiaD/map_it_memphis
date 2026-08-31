@@ -73,8 +73,9 @@ export function RespondentForm({ value, onChange }: {
           className="accent-primary-700 w-5 h-5 mt-0.5 shrink-0"
         />
         <span className="text-sm text-primary-700 leading-relaxed">
-          The resident has heard the consent script, understands their drawing and pins
-          will appear on a public map with no identifying details, and agrees to take part.
+          The resident has heard the consent script, understands their drawing will be
+          reviewed by the study team and only ever appear on the public map as part of a
+          combined average with no identifying details, and agrees to take part.
         </span>
       </label>
     </div>
