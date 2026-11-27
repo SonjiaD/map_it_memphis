@@ -1,16 +1,43 @@
 name: Claude warmup
 on:
   schedule:
-    - cron: '0 */5 * * *'   # every 5 hours, every day (00:00, 05:00, 10:00, 15:00, 20:00 UTC)
+    # Hourly, because GitHub often starts scheduled runs hours late or skips them.
+    # A ping during an open 5-hour session doesn't restart it; the first ping after
+    # it expires starts the next one. Minute 17 avoids the busy top of the hour.
+    - cron: '17 * * * *'
   workflow_dispatch:
+
+permissions:
+  actions: write   # needed by the keep-enabled step
+
 jobs:
   warmup:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
+
       - run: npm install -g @anthropic-ai/claude-code
-      - run: echo "warmup" | claude -p
+
+      # Fails the run (and so triggers GitHub's failure notification) if all attempts fail,
+      # e.g. when the token expires. Renew it with `claude setup-token`.
+      - name: Ping Claude
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          for attempt in 1 2 3; do
+            echo "warmup" | claude -p --model haiku && exit 0
+            echo "Attempt $attempt failed"
+            sleep 60
+          done
+          exit 1
+
+      # GitHub disables schedules in public repos after 60 days without repo activity.
+      # Re-enabling the workflow through the API resets that timer.
+      - name: Keep schedule enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/claude-warmup.yaml/enable"

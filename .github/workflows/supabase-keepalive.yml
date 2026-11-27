@@ -8,6 +8,9 @@ on:
     - cron: '0 0,2,5,7,10,12,14,17,19,22 * * *'
   workflow_dispatch:
 
+permissions:
+  actions: write   # needed by the keep-enabled step
+
 jobs:
   keepalive:
     runs-on: ubuntu-latest
@@ -42,3 +45,11 @@ jobs:
           curl -fsS "$SUPABASE_URL/rest/v1/published_averages?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
             --max-time 60 --retry 5 --retry-delay 15 --retry-all-errors
+
+      # GitHub disables schedules in public repos after 60 days without repo activity.
+      # Re-enabling the workflow through the API resets that timer.
+      - name: Keep schedule enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/supabase-keepalive.yml/enable"
